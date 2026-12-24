@@ -74,7 +74,7 @@ func TestScriptGrantBindsEveryExecutionInput(t *testing.T) {
 	} {
 		s := reviewedScriptScope()
 		mutate(&s)
-		if _, ok := grant.program(s, s.Program.MachineID, true, false); ok {
+		if _, ok := grant.program(s, string(s.Program.MachineID), true, false); ok {
 			t.Errorf("grant crossed a change to %s", name)
 		}
 	}

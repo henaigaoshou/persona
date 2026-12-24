@@ -76,7 +76,7 @@ func (c scriptChallenge) approve(card string, answer proto.Resolution, now time.
 // Authorize an isolated copy so a caller cannot change argv after approval.
 // The caller still checks the current owner and generation at dispatch.
 func (g scriptGrant) program(scope scriptScope, machine string, capable, manual bool) (proto.ScheduledScript, bool) {
-	if !capable || machine == "" || scope.Program.MachineID != machine || manual && !scope.AllowManual {
+	if !capable || machine == "" || string(scope.Program.MachineID) != machine || manual && !scope.AllowManual {
 		return proto.ScheduledScript{}, false
 	}
 	scope.Program.Args = slices.Clone(scope.Program.Args)

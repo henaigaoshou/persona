@@ -22,7 +22,7 @@ import (
 // machines.exec while keeping diagnostics out of the artifact.
 func runScheduledScript(ctx context.Context, machine string, s proto.ScheduledScript) (proto.ScheduledScriptResult, error) {
 	var result proto.ScheduledScriptResult
-	if !s.Valid() || s.MachineID != machine {
+	if !s.Valid() || string(s.MachineID) != machine {
 		return result, errors.New("invalid scheduled script target")
 	}
 	if err := ctx.Err(); err != nil {
