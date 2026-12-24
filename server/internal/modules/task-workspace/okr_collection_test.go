@@ -158,6 +158,53 @@ func (r *beforeLedgerCommit) Commit(ctx context.Context, b modapi.RecordCommitRe
 	return r.RecordsPort.Commit(ctx, b)
 }
 
+// Simulate a collector committing immediately after a cycle editor read its
+// samples. The editor must not use the newer revision to write an older rollup.
+type afterSampleScan struct {
+	modapi.RecordsPort
+	once func()
+}
+
+func (r *afterSampleScan) Scan(ctx context.Context, q modapi.RecordScanQuery) (modapi.RecordScanResult, error) {
+	page, err := r.RecordsPort.Scan(ctx, q)
+	if fn := r.once; err == nil && string(q.Collection) == okrObservationCollection && fn != nil {
+		r.once = nil
+		fn()
+	}
+	return page, err
+}
+
+func TestCycleEditCannotOverwriteConcurrentCollection(t *testing.T) {
+	ctx := t.Context()
+	s, f, b := collectionStore(t, okrwire.CycleStatusActive)
+	ticket := bindForTest(t, s, f, b)
+	edit := okrCycleRequest(b.Direction, b.Tenure, "cycle", okrwire.CycleStatusActive)
+	edit.ExpectedRevision = 1
+	edit.Cycle.Title = "Edited while collecting"
+	collected := false
+	s.records = &afterSampleScan{RecordsPort: s.records, once: func() {
+		if _, err := s.ingestBoundArtifact(ctx, ticket, "run", collectionBenchmark(s)); err != nil {
+			t.Fatal(err)
+		}
+		collected = true
+	}}
+	if _, err := s.saveCycle(ctx, edit); !collected || !errors.Is(err, errOKRConflict) {
+		t.Fatalf("collected=%t, edit=%v", collected, err)
+	}
+	key := okrRollupKey(b.Direction, b.Tenure, "cycle", "primary")
+	row, err := s.get(ctx, okrRollupCollection, key)
+	if err != nil || row == nil {
+		t.Fatal("missing rollup", err)
+	}
+	state, err := okrDecode[okrwire.SeriesState](row)
+	if err != nil || state.Current != 90 {
+		t.Fatalf("lost committed measurement: current=%v, err=%v", state.Current, err)
+	}
+	if _, err := s.saveCycle(ctx, edit); err != nil {
+		t.Fatal("edit did not recover on fresh snapshot", err)
+	}
+}
+
 func TestRevocationAtLedgerCommitLeavesNoMeasurement(t *testing.T) {
 	for _, kind := range []string{"bound", "manual", "artifact"} {
 		t.Run(kind, func(t *testing.T) {

@@ -607,6 +607,12 @@ func (s *okrStore) prepareCycleSave(ctx context.Context, in okrwire.CycleSaveReq
 		snapshot.Series = []okrwire.MetricSeries{}
 	}
 
+	// Capture the revisions before loading samples. A collector that commits
+	// between these reads and the cycle write must invalidate this batch.
+	rollupRevisions, err := s.rollupRevisions(ctx, direction, tenure, string(cycle.ID))
+	if err != nil {
+		return okrCyclePreparation{}, err
+	}
 	observations, err := s.loadObservations(ctx, direction, tenure, string(cycle.ID))
 	if err != nil {
 		return okrCyclePreparation{}, err
@@ -616,10 +622,6 @@ func (s *okrStore) prepareCycleSave(ctx context.Context, in okrwire.CycleSaveReq
 		return okrCyclePreparation{}, err
 	}
 	states, err := s.reconcileAll(snapshot, observations, changes, now)
-	if err != nil {
-		return okrCyclePreparation{}, err
-	}
-	rollupRevisions, err := s.rollupRevisions(ctx, direction, tenure, string(cycle.ID))
 	if err != nil {
 		return okrCyclePreparation{}, err
 	}

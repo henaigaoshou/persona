@@ -428,7 +428,7 @@ func (s *okrStore) recordEvidence(ctx context.Context, direction, tenure, cycleI
 
 func (s *okrStore) refreshRollups(ctx context.Context, direction, tenure, cycleID string) error {
 	for attempt := 0; attempt < 3; attempt++ {
-		snapshot, _, err := s.cycle(ctx, direction, tenure, cycleID)
+		snapshot, cycleRecord, err := s.cycle(ctx, direction, tenure, cycleID)
 		if err != nil {
 			return err
 		}
@@ -448,7 +448,11 @@ func (s *okrStore) refreshRollups(ctx context.Context, direction, tenure, cycleI
 		if err != nil {
 			return err
 		}
-		ops := make([]modapi.RecordOperation, 0, len(states))
+		if len(states) == 0 {
+			return nil
+		}
+		ops := make([]modapi.RecordOperation, 0, len(states)+1)
+		ops = append(ops, okrStateCheck(okrCycleKey(direction, tenure, cycleID), revisionOf(cycleRecord)))
 		for _, state := range states {
 			op, err := okrPut(okrRollupCollection, okrRollupKey(direction, tenure, cycleID, string(state.Series.ID)), revisions[state.Series.ID], okrRollupSortKey(direction, tenure, cycleID, string(state.Series.ID)), state)
 			if err != nil {
