@@ -141,6 +141,9 @@ type WorkspaceDirectionNotes struct {
 
 type WorkspaceDirection struct {
 	WorkspaceDirectionNotes
+	// TenureID is manager-scoped and changes when the same conversation returns to office.
+	// Empty means there is no authoritative seat. It is never accepted from client JSON.
+	TenureID  string               `json:"-"`
 	ID        WorkspaceDirectionID `json:"id"`
 	Name      string               `json:"name"`
 	Title     string               `json:"title"`

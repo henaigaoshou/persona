@@ -552,6 +552,7 @@ func (s *Service) directionViews(ctx context.Context) (map[string]*proto.Directi
 // leaderView is a leader as GET /api/v1/assistant/leaders lists it: what leader.changed says of it, and its record.
 type leaderView struct {
 	assistantwire.LeaderChangedEvent
+	tenureID string // Internal identity of an actual seat. Legacy direction lists leave it empty.
 	// External marks a direction with no Persona conversation. MachineID and SessionID together name its optional
 	// outside Agent; both are empty for a standalone direction. The direction ID is never that Agent's session ID.
 	External  bool   `json:"external,omitempty"`
@@ -622,7 +623,11 @@ func (s *Service) directionList(ctx context.Context) ([]leaderView, error) {
 			}
 			d.Name, d.Notes, d.MachineID, d.At, d.EndedAt = term.Name, term.Notes, term.MachineID, term.CreatedAt, term.EndedAt
 			d.Outside = (*directionOutside)(term.Binding)
-			list = append(list, directionLeaderView(id, &d, titles[id].title, pnames, pok))
+			view := directionLeaderView(id, &d, titles[id].title, pnames, pok)
+			if term.SeatID != "" {
+				view.tenureID = namedClientID("direction-tenure\x00" + s.managerIdentity() + "\x00" + id + "\x00" + term.SeatID)
+			}
+			list = append(list, view)
 		}
 	}
 	b.mu.Unlock()

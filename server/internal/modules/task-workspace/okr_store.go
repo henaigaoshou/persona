@@ -44,6 +44,7 @@ var (
 type okrStore struct {
 	records            modapi.RecordsPort
 	directions         okrDirectionReader
+	schedules          modapi.OwnedScheduleReader
 	directionsRequired bool
 	now                func() time.Time
 }
