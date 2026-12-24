@@ -67,7 +67,7 @@ func (p workspaceConfigPort) EndDirection(ctx context.Context, id modapi.Workspa
 func workspaceDirection(view leaderView) modapi.WorkspaceDirection {
 	out := modapi.WorkspaceDirection{
 		WorkspaceDirectionNotes: workspaceDirectionNotes(view.Notes, view.NotesAt),
-		TenureID:                view.tenureID,
+		TenureID:                modapi.WorkspaceTenureID(view.tenureID),
 		ID:                      modapi.WorkspaceDirectionID(view.ID), Name: view.Name, Title: view.Title, Project: view.Project,
 		At: view.At, External: view.External, MachineID: wireids.MachineID(view.MachineID),
 		SessionID: modapi.WorkspaceSessionID(view.SessionID),

@@ -33,8 +33,8 @@ func collectionStore(t *testing.T, status okrwire.CycleStatus) (*okrStore, *coll
 	s.now = func() time.Time { return time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC) }
 	b := collectionBinding{Direction: "direction", Tenure: "term", Task: "task", Generation: 2}
 	f := &collectionFixture{
-		seat:     modapi.WorkspaceDirection{ID: "direction", TenureID: b.Tenure},
-		schedule: modapi.OwnedSchedule{TaskID: b.Task, OwnerKey: collectionKey(b.Direction, b.Tenure), Generation: b.Generation, Activation: 1, Approved: true},
+		seat:     modapi.WorkspaceDirection{ID: "direction", TenureID: modapi.WorkspaceTenureID(b.Tenure)},
+		schedule: modapi.OwnedSchedule{TaskID: modapi.OwnedScheduleID(b.Task), OwnerKey: collectionKey(b.Direction, b.Tenure), Generation: b.Generation, Activation: 1, Approved: true},
 	}
 	s.directions = f
 	s.schedules = f
@@ -73,18 +73,18 @@ func TestCollectionNeverGuessesTenureOrActiveStatus(t *testing.T) {
 		}
 		second := b
 		second.Task = "competing"
-		f.schedule.TaskID = second.Task
+		f.schedule.TaskID = modapi.OwnedScheduleID(second.Task)
 		if err := s.bindCollection(ctx, second); !errors.Is(err, errOKRConflict) {
 			t.Fatal("second binding replaced first", err)
 		}
-		f.schedule.TaskID = b.Task
+		f.schedule.TaskID = modapi.OwnedScheduleID(b.Task)
 		f.schedule.Enabled = true
 		_, err := s.admitCollection(ctx, b.Direction, b.Tenure)
 		if (err == nil) != (status == okrwire.CycleStatusActive) {
 			t.Fatalf("status %q, admission error %v", status, err)
 		}
 		for _, other := range []string{"", "next-term"} {
-			f.seat.TenureID = other
+			f.seat.TenureID = modapi.WorkspaceTenureID(other)
 			if _, err := s.admitCollection(ctx, b.Direction, b.Tenure); !errors.Is(err, errOKRForbidden) {
 				t.Fatal("reused a historical binding", err)
 			}

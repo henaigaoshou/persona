@@ -30,7 +30,7 @@ func (s *okrStore) checkCollectionOwner(ctx context.Context, b collectionBinding
 	if err != nil {
 		return 0, err
 	}
-	if string(dir.ID) != b.Direction || !dir.EndedAt.IsZero() || dir.TenureID != b.Tenure {
+	if string(dir.ID) != b.Direction || !dir.EndedAt.IsZero() || string(dir.TenureID) != b.Tenure {
 		return 0, errOKRForbidden
 	}
 	key := collectionKey(b.Direction, b.Tenure)
@@ -38,7 +38,7 @@ func (s *okrStore) checkCollectionOwner(ctx context.Context, b collectionBinding
 	if err != nil {
 		return 0, err
 	}
-	if current.OwnerKey != key || current.TaskID != b.Task || current.Generation != b.Generation || current.Activation == 0 || current.Enabled != enabled || !current.Approved {
+	if current.OwnerKey != key || string(current.TaskID) != b.Task || current.Generation != b.Generation || current.Activation == 0 || current.Enabled != enabled || !current.Approved {
 		return 0, errOKRForbidden
 	}
 	return current.Activation, nil
